@@ -1,0 +1,26 @@
+# Deploy backend KolabPDF (Cloudflare Worker) otomatis setiap ada perubahan di src/ atau wrangler.jsonc.
+# Butuh 2 secret di GitHub (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  — token dengan template "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID — ID akun Cloudflare (Workers & Pages → Overview, panel kanan)
+name: Deploy Worker ke Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "wrangler.jsonc", "public/**", ".github/workflows/deploy-worker.yml"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
