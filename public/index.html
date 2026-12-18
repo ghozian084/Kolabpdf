@@ -321,7 +321,11 @@ dialog p { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; }
    Isi dengan URL Worker bila halaman di-hosting terpisah, mis.
    "https://kolabpdf.namaanda.workers.dev"
    ========================================================= */
-const API_BASE = (window.KOLABPDF_API || "").replace(/\/$/, "");
+// URL Worker Cloudflare (backend real-time). Dipakai bila halaman dibuka dari
+// domain lain (mis. Vercel). Saat halaman dilayani Worker itu sendiri, otomatis kosong.
+const WORKER_URL = "";
+const SAME_ORIGIN = /\.workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const API_BASE = (window.KOLABPDF_API || (SAME_ORIGIN ? "" : WORKER_URL)).replace(/\/$/, "");
 const MAX_PDF = 10 * 1024 * 1024;
 const VB_W = 1000;              // lebar koordinat anotasi per halaman
 const PEOPLE_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#4b5563"];
