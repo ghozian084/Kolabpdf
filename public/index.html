@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KolabPDF</title>
+<meta name="description" content="Anotasi PDF bersama secara real-time tanpa login.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root {
+  --bg: #f4f1ea;
+  --surface: #ffffff;
+  --surface-2: #faf8f3;
+  --ink: #1f2328;
+  --ink-2: #57606a;
+  --ink-3: #8b949e;
+  --line: #e2ddd2;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #d6efe9;
+  --danger: #b42318;
+  --desk: #e7e3da;
+  --shadow: 0 1px 2px rgba(31,35,40,.06), 0 6px 20px rgba(31,35,40,.08);
+  --radius: 12px;
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171a; --surface: #1d2025; --surface-2: #23272d; --ink: #e6edf3; --ink-2: #adbac7;
+    --ink-3: #768390; --line: #30363d; --accent: #2dd4bf; --accent-ink: #062a26; --accent-soft: #123b36;
+    --danger: #f87171; --desk: #0f1113; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171a; --surface: #1d2025; --surface-2: #23272d; --ink: #e6edf3; --ink-2: #adbac7;
+  --ink-3: #768390; --line: #30363d; --accent: #2dd4bf; --accent-ink: #062a26; --accent-soft: #123b36;
+  --danger: #f87171; --desk: #0f1113; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- Beranda ---------- */
+#home { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 40px 16px 32px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 22px; letter-spacing: -.01em; }
+.brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+.tagline { color: var(--ink-2); margin: 6px 0 28px; text-align: center; }
+.home-grid { width: 100%; max-width: 760px; display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 680px) { .home-grid { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+.card h2 { margin: 0 0 4px; font-size: 16px; }
+.card p.sub { margin: 0 0 14px; color: var(--ink-2); font-size: 13.5px; }
+.identity { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.input { height: 42px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); outline: none; min-width: 0; }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.swatches { display: flex; gap: 6px; }
+.swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; padding: 0; box-shadow: inset 0 0 0 2px var(--surface); }
+.swatch[aria-checked="true"] { border-color: var(--ink); }
+.drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 22px 12px; text-align: center; color: var(--ink-2); background: var(--surface-2); transition: .15s; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop strong { color: var(--ink); }
+.btn { height: 42px; padding: 0 16px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: .5; cursor: default; }
+.row { display: flex; gap: 8px; }
+.row .input { flex: 1; }
+.code-input { text-transform: lowercase; letter-spacing: .08em; font-weight: 600; }
+.note { max-width: 760px; width: 100%; margin-top: 16px; font-size: 13px; color: var(--ink-2); display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.recent { grid-column: 1 / -1; }
+.recent ul { list-style: none; margin: 0; padding: 0; }
+.recent li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.recent li:first-child { border-top: 0; }
+.recent .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent .meta { color: var(--ink-3); font-size: 12.5px; }
+.linkbtn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 4px 6px; border-radius: 6px; }
+.linkbtn:hover { background: var(--accent-soft); }
+
+/* ---------- Ruang kerja ---------- */
+#app { height: 100%; display: flex; flex-direction: column; }
+.topbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line); min-height: 54px; }
+.topbar .title { flex: 1; min-width: 0; }
+.topbar .title b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.topbar .title span { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); display: inline-block; }
+.dot.on { background: #16a34a; } .dot.wait { background: #d97706; } .dot.off { background: var(--danger); }
+.iconbtn { width: 38px; height: 38px; border-radius: 9px; border: 1px solid transparent; background: transparent; display: inline-grid; place-items: center; color: var(--ink-2); flex: none; }
+.iconbtn:hover { background: var(--surface-2); color: var(--ink); }
+.iconbtn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.iconbtn svg { width: 20px; height: 20px; }
+.peers { display: flex; align-items: center; }
+.peer { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--surface); margin-left: -8px; position: relative; }
+.peer:first-child { margin-left: 0; }
+.peer.more { background: var(--ink-3); }
+.share-btn { height: 36px; }
+@media (max-width: 560px) { .share-btn .lbl { display: none; } .share-btn { padding: 0 10px; } }
+
+.toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: var(--surface); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.toolbar::-webkit-scrollbar { display: none; }
+.sep { width: 1px; height: 24px; background: var(--line); margin: 0 6px; flex: none; }
+.colors { display: flex; gap: 4px; flex: none; }
+.colors .swatch { width: 24px; height: 24px; }
+.sizes { display: flex; gap: 2px; flex: none; }
+.sizes button span { display: block; border-radius: 99px; background: currentColor; }
+.zoomlbl { font-size: 12.5px; color: var(--ink-2); min-width: 44px; text-align: center; flex: none; font-variant-numeric: tabular-nums; }
+
+#viewer { flex: 1; overflow: auto; background: var(--desk); padding: 20px 12px 80px; position: relative; -webkit-overflow-scrolling: touch; }
+.page { position: relative; margin: 0 auto 18px; background: #fff; box-shadow: var(--shadow); }
+.page canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.page svg.ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.page .pno { position: absolute; bottom: -16px; right: 0; font-size: 11px; color: var(--ink-3); }
+#viewer.mode-pan svg.ink { pointer-events: none; }
+#viewer.mode-draw svg.ink { touch-action: none; cursor: crosshair; }
+#viewer.mode-text svg.ink { touch-action: none; cursor: text; }
+#viewer.mode-erase svg.ink { touch-action: none; cursor: cell; }
+svg.ink .hl { mix-blend-mode: multiply; }
+svg.ink text { font-family: var(--font); white-space: pre; }
+.textbox { position: absolute; z-index: 5; min-width: 120px; border: 1.5px dashed var(--accent); background: rgba(255,255,255,.92); outline: none; resize: both; padding: 2px 4px; line-height: 1.25; font-family: var(--font); }
+
+.menu { position: absolute; right: 10px; top: 52px; z-index: 30; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; min-width: 240px; }
+.menu button { display: flex; width: 100%; text-align: left; gap: 10px; align-items: center; border: 0; background: none; padding: 9px 10px; border-radius: 8px; }
+.menu button:hover { background: var(--surface-2); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+.menu .danger { color: var(--danger); }
+.menu small { display: block; color: var(--ink-3); font-size: 12px; padding: 4px 10px; }
+
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 22px; width: min(420px, calc(100% - 32px)); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(15,17,19,.45); }
+dialog h3 { margin: 0 0 6px; font-size: 17px; }
+dialog p { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; }
+.share-code { font-size: 26px; font-weight: 700; letter-spacing: .14em; text-align: center; padding: 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+
+#toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 10px; font-size: 14px; transition: .2s; z-index: 100; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+#toast.show { opacity: 1; transform: translateX(-50%); }
+.banner { padding: 8px 14px; background: #fef3c7; color: #78350f; font-size: 13.5px; border-bottom: 1px solid #fcd34d; }
+.loading { display: grid; place-items: center; height: 60%; color: var(--ink-2); gap: 10px; }
+.spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- ================= BERANDA ================= -->
+<main id="home">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c3-1 5-3 7-6l6-8 3 2-6 8c-2 3-5 4-10 4z"/></svg>
+  </div>KolabPDF</div>
+  <p class="tagline">Coret PDF bersama secara langsung — tanpa akun, cukup bagikan kode.</p>
+
+  <div class="home-grid">
+    <section class="card identity" aria-label="Identitas">
+      <div class="field" style="flex:1;min-width:200px">
+        <label for="nameInput">Nama panggilan</label>
+        <input id="nameInput" class="input" maxlength="24" placeholder="mis. Rani" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>Warna Anda</label>
+        <div class="swatches" id="myColors" role="radiogroup" aria-label="Warna Anda"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Buat room baru</h2>
+      <p class="sub">Unggah PDF (maks. 10 MB). Anda menjadi pemilik room.</p>
+      <label class="drop" id="drop">
+        <input type="file" id="fileInput" accept="application/pdf,.pdf" class="sr">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <div><strong>Pilih PDF</strong> atau seret ke sini</div>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>Gabung ke room</h2>
+      <p class="sub">Masukkan kode dari guru atau teman.</p>
+      <form class="row" id="joinForm">
+        <input id="codeInput" class="input code-input" placeholder="kode room" maxlength="20" autocomplete="off" inputmode="latin" aria-label="Kode room">
+        <button class="btn primary" type="submit">Masuk</button>
+      </form>
+    </section>
+
+    <section class="card recent" id="recentCard" hidden>
+      <h2>Terakhir dibuka di perangkat ini</h2>
+      <ul id="recentList"></ul>
+    </section>
+  </div>
+
+  <div class="note" role="note">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <div>Jangan unggah dokumen berisi data pribadi (nama lengkap, NIS, nilai, alamat). Siapa pun yang punya kode bisa membuka room. Room terhapus otomatis <b>7 hari</b> setelah aktivitas terakhir — simpan hasil dengan <b>Unduh PDF</b>.</div>
+  </div>
+</main>
+
+<!-- ================= RUANG KERJA ================= -->
+<div id="app" hidden>
+  <header class="topbar">
+    <button class="iconbtn" id="backBtn" title="Kembali ke beranda" aria-label="Kembali ke beranda">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="title">
+      <b id="docName">Dokumen</b>
+      <span><i class="dot wait" id="connDot"></i><span id="connText">Menghubungkan…</span></span>
+    </div>
+    <div class="peers" id="peers"></div>
+    <button class="btn primary share-btn" id="shareBtn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <span class="lbl">Bagikan</span>
+    </button>
+    <button class="iconbtn" id="menuBtn" aria-haspopup="menu" aria-expanded="false" title="Menu" aria-label="Menu">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+    </button>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+
+  <nav class="toolbar" aria-label="Alat anotasi">
+    <button class="iconbtn" data-tool="pan" title="Geser (G)" aria-label="Geser">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-7a1.5 1.5 0 0 1 3 0V12"/><path d="M14 6.5a1.5 1.5 0 0 1 3 0V13"/><path d="M17 9.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1.5a7 7 0 0 1-5.6-2.8L3.2 15.6a1.6 1.6 0 0 1 2.5-2L8 15.5"/></svg>
+    </button>
+    <button class="iconbtn" data-tool="pen" title="Pena (P)" aria-label="Pena">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+    </button>
+    <button class="iconbtn" data-tool="hl" title="Stabilo (S)" aria-label="Stabilo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+    </button>
+    <button class="iconbtn" data-tool="text" title="Teks (T)" aria-label="Teks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>
+    </button>
+    <button class="iconbtn" data-tool="erase" title="Penghapus (E)" aria-label="Penghapus">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8l-4.3-4.3a1.5 1.5 0 0 1 0-2.1L13.6 3.7a1.5 1.5 0 0 1 2.1 0l4.6 4.6a1.5 1.5 0 0 1 0 2.1L11 20"/><path d="M7 11l6 6"/></svg>
+    </button>
+    <span class="sep"></span>
+    <div class="colors" id="inkColors" role="radiogroup" aria-label="Warna tinta"></div>
+    <span class="sep style-sep"></span>
+    <div class="sizes" id="sizes" role="radiogroup" aria-label="Ketebalan"></div>
+    <span class="sep style-sep"></span>
+    <button class="iconbtn" id="undoBtn" title="Urungkan (Ctrl+Z)" aria-label="Urungkan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+    </button>
+    <span class="sep"></span>
+    <button class="iconbtn" id="zoomOut" title="Perkecil" aria-label="Perkecil">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+    </button>
+    <span class="zoomlbl" id="zoomLbl">100%</span>
+    <button class="iconbtn" id="zoomIn" title="Perbesar" aria-label="Perbesar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </nav>
+
+  <div id="viewer" class="mode-draw">
+    <div class="loading" id="loading"><div class="spinner"></div><div id="loadingText">Memuat dokumen…</div></div>
+    <div id="pages"></div>
+  </div>
+
+  <div class="menu" id="menu" role="menu" hidden>
+    <button role="menuitem" id="mDownloadPdf">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>
+      Unduh PDF beranotasi</button>
+    <button role="menuitem" id="mExportJson">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>
+      Simpan cadangan anotasi (.json)</button>
+    <button role="menuitem" id="mImportJson">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V8M7 13l5-5 5 5M5 4h14"/></svg>
+      Muat cadangan anotasi (.json)</button>
+    <button role="menuitem" id="mToggleOthers">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span id="toggleOthersLbl">Sembunyikan coretan orang lain</span></button>
+    <div id="hostItems" hidden>
+      <hr>
+      <small>Khusus pemilik room</small>
+      <button role="menuitem" id="mClearAll" class="danger">Hapus semua anotasi</button>
+      <button role="menuitem" id="mDeleteRoom" class="danger">Hapus room dari server</button>
+    </div>
+    <hr>
+    <small id="expiryInfo"></small>
+  </div>
+  <input type="file" id="jsonInput" accept="application/json,.json" class="sr">
+</div>
+
+<dialog id="shareDlg">
+  <h3>Bagikan room</h3>
+  <p>Peserta membuka tautan atau memasukkan kode di beranda. Tidak perlu akun.</p>
+  <div class="share-code" id="shareCode"></div>
+  <div class="row"><input class="input" id="shareLink" readonly aria-label="Tautan room"><button class="btn" id="copyLink">Salin</button></div>
+  <div class="dlg-actions"><button class="btn" id="nativeShare" hidden>Bagikan…</button><button class="btn primary" id="closeShare">Selesai</button></div>
+</dialog>
+
+<dialog id="nameDlg">
+  <h3>Siapa nama Anda?</h3>
+  <p>Nama ini tampil di samping coretan Anda. Cukup nama panggilan.</p>
+  <form id="nameForm">
+    <input class="input" id="nameDlgInput" maxlength="24" placeholder="mis. Rani" style="width:100%" autocomplete="off" required>
+    <div class="swatches" id="dlgColors" style="margin-top:12px" role="radiogroup" aria-label="Warna Anda"></div>
+    <div class="dlg-actions"><button class="btn primary" type="submit">Masuk</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirmDlg">
+  <h3 id="confirmTitle"></h3>
+  <p id="confirmText"></p>
+  <div class="dlg-actions"><button class="btn" id="confirmNo">Batal</button><button class="btn primary" id="confirmYes">Ya</button></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   KONFIGURASI
+   Kosongkan API_BASE bila index.html dilayani Worker yang sama.
+   Isi dengan URL Worker bila halaman di-hosting terpisah, mis.
+   "https://kolabpdf.namaanda.workers.dev"
+   ========================================================= */
+const API_BASE = (window.KOLABPDF_API || "").replace(/\/$/, "");
+const MAX_PDF = 10 * 1024 * 1024;
+const VB_W = 1000;              // lebar koordinat anotasi per halaman
+const PEOPLE_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#4b5563"];
+const INK_COLORS = ["#111827", "#dc2626", "#2563eb", "#16a34a", "#f59e0b", "#9333ea"];
+const HL_COLORS = ["#fde047", "#86efac", "#93c5fd", "#f9a8d4", "#fdba74"];
+const SIZES = { pen: [2, 4, 7], hl: [14, 22, 32], text: [18, 26, 38] };
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+/* ---------- util ---------- */
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs = {}, ns) => {
+  const e = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+};
+const SVGNS = "http://www.w3.org/2000/svg";
+const ALPHA = "abcdefghjkmnpqrstuvwxyz23456789";      // tanpa 0/o/1/l/i
+const rid = (n) => { const b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map((x) => ALPHA[x % ALPHA.length]).join(""); };
+const fmtCode = (c) => c.length === 10 ? c.slice(0, 5) + "-" + c.slice(5) : c;
+const normCode = (s) => {
+  s = String(s || "").trim();
+  const m = s.match(/[?&#]r=([a-z0-9-]+)/i); if (m) s = m[1];
+  return s.toLowerCase().replace(/[^a-z0-9]/g, "");
+};
+let toastTimer;
+function toast(msg, ms = 2600) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem("kolab." + k)); localStorage.setItem("kolab." + k, JSON.stringify(v)); } catch (_) { return null; } }
+function confirmBox(title, text, yes = "Ya") {
+  return new Promise((res) => {
+    const d = $("#confirmDlg"); $("#confirmTitle").textContent = title; $("#confirmText").textContent = text; $("#confirmYes").textContent = yes;
+    const done = (v) => { d.close(); res(v); };
+    $("#confirmYes").onclick = () => done(true); $("#confirmNo").onclick = () => done(false);
+    d.oncancel = () => res(false); d.showModal();
+  });
+}
+function download(blob, name) {
+  const a = el("a", { href: URL.createObjectURL(blob), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const baseName = (n) => (n || "dokumen").replace(/\.pdf$/i, "");
+
+/* ---------- IndexedDB: salinan lokal (PDF + anotasi) ---------- */
+const idb = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open("kolabpdf", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("rooms");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => {
+    const t = db.transaction("rooms", mode); const s = t.objectStore("rooms"); const r = fn(s);
+    t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error);
+  }); };
+  return {
+    get: (k) => tx("readonly", (s) => s.get(k)).catch(() => null),
+    put: (k, v) => tx("readwrite", (s) => s.put(v, k)).catch(() => null),
+    del: (k) => tx("readwrite", (s) => s.delete(k)).catch(() => null),
+    keys: () => tx("readonly", (s) => s.getAllKeys()).catch(() => []),
+  };
+})();
+
+/* ---------- identitas (tanpa akun) ---------- */
+const me = {
+  uid: store("uid") || (() => { const u = rid(16); store("uid", u); return u; })(),
+  name: store("name") || "",
+  color: store("color") || PEOPLE_COLORS[Math.floor(Math.random() * PEOPLE_COLORS.length)],
+};
+store("color", me.color);
+const hostKeys = store("hostKeys") || {};
+
+function swatchGroup(container, colors, current, onPick) {
+  container.innerHTML = "";
+  for (const c of colors) {
+    const b = el("button", { type: "button", class: "swatch", role: "radio", "aria-checked": String(c === current), "aria-label": c, title: c });
+    b.style.background = c;
+    b.onclick = () => { for (const x of container.children) x.setAttribute("aria-checked", "false"); b.setAttribute("aria-checked", "true"); onPick(c); };
+    container.appendChild(b);
+  }
+}
+function renderIdentity() {
+  $("#nameInput").value = me.name;
+  swatchGroup($("#myColors"), PEOPLE_COLORS, me.color, (c) => { me.color = c; store("color", c); });
+}
+$("#nameInput").addEventListener("input", (e) => { me.name = e.target.value.trim(); store("name", me.name); });
+
+/* =========================================================
+   STATE RUANG KERJA
+   ========================================================= */
+const S = {
+  room: null, fileName: "", pdfBytes: null, pdf: null,
+  pages: [],               // {wrap, canvas, svg, g:{hl,pen,text}, vw, vh, H, rendered, renderedScale, task}
+  annots: new Map(),       // id -> anotasi
+  nodes: new Map(),        // id -> elemen SVG
+  myStack: [],             // id milik saya, untuk undo
+  tool: "pen", inkColor: INK_COLORS[0], hlColor: HL_COLORS[0], sizeIdx: 1,
+  zoom: 1, fitWidth: 800,
+  ws: null, wsReady: false, outbox: [], unacked: new Map(), retry: 0, closedByUs: false, lastPing: 0, lastPong: 0,
+  isHost: false, offline: false, hideOthers: false, peers: [],
+  initBuf: null,
+};
+
+/* =========================================================
+   NAVIGASI
+   ========================================================= */
+function showHome() {
+  leaveRoom();
+  $("#app").hidden = true; $("#home").hidden = false;
+  history.replaceState(null, "", location.pathname);
+  renderIdentity(); renderRecent();
+}
+async function renderRecent() {
+  const list = store("recent") || [];
+  const ul = $("#recentList"); ul.innerHTML = "";
+  $("#recentCard").hidden = list.length === 0;
+  for (const r of list.slice(0, 6)) {
+    const li = el("li");
+    const nm = el("div", { class: "nm" }); nm.textContent = r.name;
+    const meta = el("div", { class: "meta" }); meta.textContent = fmtCode(r.room) + (hostKeys[r.room] ? " · pemilik" : "");
+    const col = el("div", { style: "flex:1;min-width:0" }); col.append(nm, meta);
+    const open = el("button", { class: "linkbtn", type: "button" }); open.textContent = "Buka";
+    open.onclick = () => joinRoom(r.room);
+    const rm = el("button", { class: "linkbtn", type: "button", title: "Hapus dari daftar & salinan lokal" }); rm.textContent = "×"; rm.style.color = "var(--ink-3)";
+    rm.onclick = async () => { store("recent", (store("recent") || []).filter((x) => x.room !== r.room)); await idb.del(r.room); renderRecent(); };
+    li.append(col, open, rm); ul.appendChild(li);
+  }
+}
+function addRecent(room, name) {
+  const list = (store("recent") || []).filter((x) => x.room !== room);
+  list.unshift({ room, name, t: Date.now() }); store("recent", list.slice(0, 12));
+}
+
+/* ---------- buat room ---------- */
+async function createRoom(file) {
+  if (!file) return;
+  if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return toast("Pilih berkas PDF");
+  if (file.size > MAX_PDF) return toast("PDF maksimal 10 MB");
+  if (!me.name) { $("#nameInput").focus(); return toast("Isi nama panggilan dulu"); }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const room = rid(10), hostKey = rid(24);
+  openWorkspace(file.name); setLoading("Mengunggah PDF…");
+  try {
+    const r = await fetch(`${API_BASE}/api/rooms/${room}/pdf`, {
+      method: "POST", body: bytes,
+      headers: { "Content-Type": "application/pdf", "X-Host-Key": hostKey, "X-File-Name": encodeURIComponent(file.name) },
+    });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Gagal mengunggah");
+  } catch (e) { toast(e.message || "Gagal mengunggah"); return showHome(); }
+  hostKeys[room] = hostKey; store("hostKeys", hostKeys);
+  await idb.put(room, { name: file.name, pdf: bytes.buffer, annots: [], saved: Date.now() });
+  addRecent(room, file.name);
+  await enterRoom(room, file.name, bytes);
+  openShare();
+}
+
+/* ---------- gabung room ---------- */
+async function joinRoom(room) {
+  room = normCode(room);
+  if (!/^[a-z0-9]{8,16}$/.test(room)) return toast("Kode room tidak valid");
+  if (!me.name) { const ok = await askName(); if (!ok) return; }
+  openWorkspace("…"); setLoading("Memuat dokumen…");
+  let name = "dokumen.pdf", bytes = null, gone = false;
+  const local = await idb.get(room);
+  try {
+    const info = await fetch(`${API_BASE}/api/rooms/${room}/info`);
+    if (info.status === 404) gone = true;
+    else if (info.ok) {
+      name = (await info.json()).name || name;
+      if (local && local.pdf) bytes = new Uint8Array(local.pdf);
+      else {
+        const r = await fetch(`${API_BASE}/api/rooms/${room}/pdf`);
+        if (!r.ok) throw new Error("Gagal memuat PDF");
+        bytes = new Uint8Array(await r.arrayBuffer());
+        await idb.put(room, { name, pdf: bytes.buffer, annots: [], saved: Date.now() });
+      }
+    } else throw new Error("Server tidak merespons");
+  } catch (e) {
+    if (!local) { toast("Tidak bisa terhubung ke server"); return showHome(); }
+    S.offline = true;
+  }
+  if (gone) {
+    if (!local) { toast("Room tidak ditemukan atau sudah kedaluwarsa", 3500); return showHome(); }
+    S.offline = true; S.gone = true;
+  }
+  if (S.offline) { name = local.name; bytes = new Uint8Array(local.pdf); }
+  addRecent(room, name);
+  await enterRoom(room, name, bytes, S.offline ? local.annots : null);
+}
+
+function askName() {
+  return new Promise((res) => {
+    const d = $("#nameDlg"); $("#nameDlgInput").value = me.name;
+    swatchGroup($("#dlgColors"), PEOPLE_COLORS, me.color, (c) => { me.color = c; store("color", c); });
+    $("#nameForm").onsubmit = (e) => {
+      e.preventDefault(); const v = $("#nameDlgInput").value.trim(); if (!v) return;
+      me.name = v; store("name", v); d.close(); res(true);
+    };
+    d.oncancel = () => res(false);
+    d.showModal(); setTimeout(() => $("#nameDlgInput").focus(), 50);
+  });
+}
+
+function openWorkspace(name) {
+  $("#home").hidden = true; $("#app").hidden = false;
+  $("#docName").textContent = name; $("#pages").innerHTML = ""; $("#banner").hidden = true;
+  setConn("wait", "Menghubungkan…");
+}
+function setLoading(t) { $("#loading").hidden = !t; if (t) $("#loadingText").textContent = t; }
+
+async function enterRoom(room, name, bytes, offlineAnnots) {
+  S.room = room; S.fileName = name; S.pdfBytes = bytes; S.isHost = !!hostKeys[room];
+  history.replaceState(null, "", `${location.pathname}?r=${room}`);
+  $("#docName").textContent = name; $("#hostItems").hidden = !S.isHost;
+  setLoading("Menyiapkan halaman…");
+  try {
+    S.pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+  } catch (e) { toast("PDF tidak bisa dibaca"); return showHome(); }
+  await buildPages();
+  setLoading(null);
+  if (S.offline) {
+    for (const a of offlineAnnots || []) S.annots.set(a.id, a);
+    redrawAll();
+    setConn("off", S.gone ? "Room sudah dihapus dari server" : "Offline — salinan lokal");
+    showBanner(S.gone
+      ? "Room ini sudah tidak ada di server. Yang tampil adalah salinan di perangkat ini — unduh PDF-nya agar tidak hilang."
+      : "Tidak tersambung ke server. Coretan baru tidak akan tersinkron.");
+  } else {
+    const local = await idb.get(room);
+    if (local && local.annots) { for (const a of local.annots) S.annots.set(a.id, a); redrawAll(); }
+    connect();
+    refreshExpiry();
+  }
+  setTool(matchMedia("(pointer: coarse)").matches ? "pan" : "pen");
+}
+
+function leaveRoom() {
+  S.closedByUs = true;
+  try { S.ws && S.ws.close(); } catch (_) {}
+  S.ws = null; S.wsReady = false; S.outbox = []; S.unacked.clear(); S.retry = 0; S.lastPing = S.lastPong = 0;
+  if (S.pdf) { try { S.pdf.destroy(); } catch (_) {} }
+  Object.assign(S, { room: null, pdf: null, pdfBytes: null, pages: [], offline: false, gone: false, peers: [], initBuf: null });
+  S.annots.clear(); S.nodes.clear(); S.myStack = [];
+  $("#pages").innerHTML = ""; $("#peers").innerHTML = "";
+  if (pageObserver) pageObserver.disconnect();
+}
+
+function showBanner(t) { const b = $("#banner"); b.textContent = t; b.hidden = !t; }
+function setConn(state, text) { $("#connDot").className = "dot " + state; $("#connText").textContent = text; }
+
+/* =========================================================
+   RENDER PDF
+   ========================================================= */
+let pageObserver;
+async function buildPages() {
+  const holder = $("#pages"); holder.innerHTML = ""; S.pages = [];
+  const viewerW = $("#viewer").clientWidth - 24;
+  for (let i = 1; i <= S.pdf.numPages; i++) {
+    const page = await S.pdf.getPage(i);
+    const vp = page.getViewport({ scale: 1 });
+    const H = Math.round(VB_W * vp.height / vp.width * 100) / 100;
+    const wrap = el("div", { class: "page", "data-i": i - 1 });
+    const canvas = el("canvas");
+    const svg = el("svg", { class: "ink", viewBox: `0 0 ${VB_W} ${H}`, preserveAspectRatio: "none" }, SVGNS);
+    const g = { hl: el("g", { class: "hl" }, SVGNS), pen: el("g", {}, SVGNS), text: el("g", {}, SVGNS) };
+    svg.append(g.hl, g.pen, g.text);
+    const pno = el("div", { class: "pno" }); pno.textContent = `${i} / ${S.pdf.numPages}`;
+    wrap.append(canvas, svg, pno);
+    holder.appendChild(wrap);
+    const p = { page, wrap, canvas, svg, g, vw: vp.width, vh: vp.height, H, rendered: 0, task: null };
+    S.pages.push(p);
+    attachInk(p, i - 1);
+  }
+  S.fitWidth = Math.min(viewerW, 900);
+  S.zoom = 1;
+  layoutPages();
+  pageObserver = new IntersectionObserver((ents) => {
+    for (const e of ents) if (e.isIntersecting) renderPage(S.pages[+e.target.dataset.i]);
+  }, { root: $("#viewer"), rootMargin: "600px 0px" });
+  for (const p of S.pages) pageObserver.observe(p.wrap);
+}
+function pageWidth() { return Math.round(S.fitWidth * S.zoom); }
+function layoutPages() {
+  const w = pageWidth();
+  for (const p of S.pages) { p.wrap.style.width = w + "px"; p.wrap.style.height = Math.round(w * p.vh / p.vw) + "px"; }
+  $("#zoomLbl").textContent = Math.round(S.zoom * 100) + "%";
+  const vr = $("#viewer").getBoundingClientRect();
+  for (const p of S.pages) {
+    const r = p.wrap.getBoundingClientRect();
+    if (r.bottom > vr.top - 600 && r.top < vr.bottom + 600) renderPage(p);
+  }
+}
+async function renderPage(p) {
+  if (!p) return;
+  const cssW = pageWidth();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const target = cssW * dpr;
+  if (p.rendered && Math.abs(p.rendered - target) < 2) return;
+  if (p.task) { try { p.task.cancel(); } catch (_) {} }
+  const scale = target / p.vw;
+  const vp = p.page.getViewport({ scale });
+  const c = document.createElement("canvas");
+  c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  p.task = p.page.render({ canvasContext: c.getContext("2d", { alpha: false }), viewport: vp });
+  try {
+    await p.task.promise;
+    p.canvas.width = c.width; p.canvas.height = c.height;
+    p.canvas.getContext("2d").drawImage(c, 0, 0);
+    p.rendered = target;
+  } catch (_) { /* dibatalkan */ }
+  p.task = null;
+}
+function setZoom(z, anchor) {
+  const v = $("#viewer");
+  const rel = (v.scrollTop + (anchor || v.clientHeight / 2)) / v.scrollHeight;
+  S.zoom = Math.min(4, Math.max(0.4, z));
+  layoutPages();
+  v.scrollTop = rel * v.scrollHeight - (anchor || v.clientHeight / 2);
+}
+$("#zoomIn").onclick = () => setZoom(S.zoom * 1.2);
+$("#zoomOut").onclick = () => setZoom(S.zoom / 1.2);
+$("#viewer").addEventListener("wheel", (e) => {
+  if (!e.ctrlKey) return; e.preventDefault();
+  setZoom(S.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientY - $("#viewer").getBoundingClientRect().top);
+}, { passive: false });
+let resizeT;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => { if (!S.pages.length) return; S.fitWidth = Math.min($("#viewer").clientWidth - 24, 900); layoutPages(); }, 200);
+});
+
+/* =========================================================
+   ANOTASI: GAMBAR KE SVG
+   Bentuk data:
+     pena/stabilo: {id,p,k:"pen"|"hl",c,w,d:[x,y,x,y,...]}
+     teks:          {id,p,k:"text",c,s,x,y,txt}
+   Koordinat dalam ruang 1000 x H per halaman.
+   ========================================================= */
+function pathD(d) {
+  if (d.length < 2) return "";
+  const f = (n) => Math.round(n * 10) / 10;
+  if (d.length === 2) return `M${f(d[0])} ${f(d[1])}l0.1 0`;
+  let s = `M${f(d[0])} ${f(d[1])}`;
+  for (let i = 2; i < d.length - 2; i += 2) {
+    const mx = (d[i] + d[i + 2]) / 2, my = (d[i + 1] + d[i + 3]) / 2;
+    s += `Q${f(d[i])} ${f(d[i + 1])} ${f(mx)} ${f(my)}`;
+  }
+  s += `L${f(d[d.length - 2])} ${f(d[d.length - 1])}`;
+  return s;
+}
+function nodeFor(a) {
+  if (a.k === "text") {
+    const t = el("text", { x: a.x, y: a.y, fill: a.c, "font-size": a.s }, SVGNS);
+    String(a.txt).split("\n").forEach((line, i) => {
+      const ts = el("tspan", { x: a.x, dy: i === 0 ? 0 : a.s * 1.25 }, SVGNS); ts.textContent = line || " "; t.appendChild(ts);
+    });
+    return t;
+  }
+  return el("path", {
+    d: pathD(a.d), fill: "none", stroke: a.c, "stroke-width": a.w,
+    "stroke-linecap": "round", "stroke-linejoin": "round",
+    "stroke-opacity": a.k === "hl" ? 0.45 : 1,
+  }, SVGNS);
+}
+function drawAnnot(a) {
+  removeNode(a.id);
+  const p = S.pages[a.p]; if (!p) return;
+  const n = nodeFor(a); n.dataset.id = a.id;
+  if (S.hideOthers && a.by && a.by !== me.uid) n.style.display = "none";
+  const t = document.createElementNS(SVGNS, "title"); t.textContent = a.n || ""; n.appendChild(t);
+  (a.k === "hl" ? p.g.hl : a.k === "text" ? p.g.text : p.g.pen).appendChild(n);
+  S.nodes.set(a.id, n);
+}
+function removeNode(id) { const n = S.nodes.get(id); if (n) n.remove(); S.nodes.delete(id); }
+function redrawAll() {
+  for (const p of S.pages) { p.g.hl.innerHTML = ""; p.g.pen.innerHTML = ""; p.g.text.innerHTML = ""; }
+  S.nodes.clear();
+  const list = [...S.annots.values()].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  for (const a of list) drawAnnot(a);
+}
+
+/* ---------- penyederhanaan garis (Ramer–Douglas–Peucker) ---------- */
+function simplify(d, eps) {
+  const n = d.length / 2; if (n < 3) return d;
+  const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
+  const stack = [[0, n - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop(); let maxD = 0, idx = -1;
+    const ax = d[a * 2], ay = d[a * 2 + 1], bx = d[b * 2], by = d[b * 2 + 1];
+    const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1e-9;
+    for (let i = a + 1; i < b; i++) {
+      const dist = Math.abs(dy * d[i * 2] - dx * d[i * 2 + 1] + bx * ay - by * ax) / len;
+      if (dist > maxD) { maxD = dist; idx = i; }
+    }
+    if (maxD > eps) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
+  }
+  const out = []; for (let i = 0; i < n; i++) if (keep[i]) out.push(Math.round(d[i * 2] * 10) / 10, Math.round(d[i * 2 + 1] * 10) / 10);
+  return out;
+}
+
+/* =========================================================
+   INPUT: PENA, STABILO, TEKS, PENGHAPUS
+   ========================================================= */
+function toLocal(p, e) {
+  const r = p.svg.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * VB_W, (e.clientY - r.top) / r.height * p.H];
+}
+function canEdit(a) { return S.isHost || !a.by || a.by === me.uid; }
+
+function attachInk(p, pageIdx) {
+  let live = null, pts = null, erasing = false, pid = null;
+  p.svg.addEventListener("pointerdown", (e) => {
+    if (S.tool === "pan" || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (S.gone) return toast("Room sudah tidak ada di server — hanya bisa diunduh");
+    e.preventDefault();
+    if (S.tool === "text") return startText(p, pageIdx, toLocal(p, e));
+    p.svg.setPointerCapture(e.pointerId); pid = e.pointerId;
+    if (S.tool === "erase") { erasing = true; eraseAt(p, pageIdx, toLocal(p, e)); return; }
+    const [x, y] = toLocal(p, e);
+    pts = [x, y];
+    const a = { k: S.tool, c: S.tool === "hl" ? S.hlColor : S.inkColor, w: SIZES[S.tool][S.sizeIdx], d: pts };
+    live = nodeFor(a);
+    (S.tool === "hl" ? p.g.hl : p.g.pen).appendChild(live);
+    live._a = a;
+  });
+  // cegah fokus berpindah ke halaman saat klik (agar kotak teks tidak langsung blur)
+  p.svg.addEventListener("mousedown", (e) => { if (S.tool !== "pan") e.preventDefault(); });
+  p.svg.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== pid) return;
+    if (erasing) { for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) eraseAt(p, pageIdx, toLocal(p, ev)); return; }
+    if (!live) return;
+    for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) {
+      const [x, y] = toLocal(p, ev);
+      const lx = pts[pts.length - 2], ly = pts[pts.length - 1];
+      if (Math.hypot(x - lx, y - ly) < 0.8) continue;
+      if (S.tool === "hl" && pts.length >= 2 && e.shiftKey) { pts.length = 2; }
+      pts.push(x, y);
+    }
+    live.setAttribute("d", pathD(pts));
+  });
+  const end = (e) => {
+    if (e.pointerId !== pid) return; pid = null;
+    if (erasing) { erasing = false; flushErase(); return; }
+    if (!live) return;
+    const a = live._a; live.remove(); live = null;
+    a.d = simplify(pts, a.k === "hl" ? 0.8 : 0.35);
+    if (a.d.length > 4000) a.d = simplify(pts, 1.5);
+    commitAdd({ ...a, id: rid(12), p: pageIdx });
+  };
+  p.svg.addEventListener("pointerup", end);
+  p.svg.addEventListener("pointercancel", end);
+}
+
+function commitAdd(a) {
+  a.by = me.uid; a.n = me.name; a.ts = Date.now();
+  S.annots.set(a.id, a); drawAnnot(a); S.myStack.push(a.id);
+  send({ t: "add", a }); saveLocalSoon();
+}
+
+/* ---------- teks ---------- */
+let activeText = null;
+function startText(p, pageIdx, [x, y]) {
+  if (activeText) activeText.commit();
+  const size = SIZES.text[S.sizeIdx];
+  const ta = el("textarea", { class: "textbox", rows: 1, placeholder: "Ketik…", "aria-label": "Teks anotasi" });
+  const pxPerUnit = p.wrap.clientWidth / VB_W;
+  ta.style.left = x * pxPerUnit + "px";
+  ta.style.top = y * pxPerUnit + "px";
+  ta.style.fontSize = size * pxPerUnit + "px";
+  ta.style.color = S.inkColor;
+  p.wrap.appendChild(ta);
+  ta.focus({ preventScroll: true });
+  const commit = () => {
+    if (!activeText) return; activeText = null;
+    const txt = ta.value.replace(/\s+$/, ""); ta.remove();
+    if (!txt) return;
+    commitAdd({ id: rid(12), p: pageIdx, k: "text", c: S.inkColor, s: size, x: Math.round(x * 10) / 10, y: Math.round((y + size * 0.85) * 10) / 10, txt: txt.slice(0, 2000) });
+  };
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commit(); }
+    if (e.key === "Escape") { ta.value = ""; commit(); }
+    e.stopPropagation();
+  });
+  ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; });
+  const born = Date.now();
+  ta.addEventListener("blur", () => {
+    if (Date.now() - born < 300) return setTimeout(() => ta.isConnected && ta.focus(), 0);
+    setTimeout(commit, 0);
+  });
+  activeText = { commit };
+}
+
+/* ---------- penghapus: uji jarak geometris ---------- */
+let eraseQueue = [];
+function distSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+function hits(a, x, y, r) {
+  if (a.k === "text") {
+    const n = S.nodes.get(a.id); if (!n) return false;
+    try { const b = n.getBBox(); return x >= b.x - r && x <= b.x + b.width + r && y >= b.y - r && y <= b.y + b.height + r; } catch (_) { return false; }
+  }
+  const d = a.d, rr = r + a.w / 2;
+  if (d.length === 2) return Math.hypot(x - d[0], y - d[1]) <= rr;
+  for (let i = 0; i < d.length - 2; i += 2) if (distSeg(x, y, d[i], d[i + 1], d[i + 2], d[i + 3]) <= rr) return true;
+  return false;
+}
+function eraseAt(p, pageIdx, [x, y]) {
+  let blocked = false;
+  for (const a of S.annots.values()) {
+    if (a.p !== pageIdx) continue;
+    if (S.hideOthers && a.by && a.by !== me.uid) continue;
+    if (!hits(a, x, y, 6)) continue;
+    if (!canEdit(a)) { blocked = true; continue; }
+    S.annots.delete(a.id); removeNode(a.id); eraseQueue.push(a.id);
+  }
+  if (blocked && !eraseAt.warned) { eraseAt.warned = true; toast("Anda hanya bisa menghapus coretan sendiri"); setTimeout(() => (eraseAt.warned = false), 3000); }
+}
+function flushErase() {
+  if (!eraseQueue.length) return;
+  S.myStack = S.myStack.filter((id) => !eraseQueue.includes(id));
+  send({ t: "del", ids: eraseQueue }); eraseQueue = []; saveLocalSoon();
+}
+
+/* ---------- undo ---------- */
+function undo() {
+  while (S.myStack.length) {
+    const id = S.myStack.pop();
+    if (S.annots.has(id)) { S.annots.delete(id); removeNode(id); send({ t: "del", ids: [id] }); saveLocalSoon(); return; }
+  }
+  toast("Tidak ada yang bisa diurungkan");
+}
+$("#undoBtn").onclick = undo;
+
+/* ---------- toolbar ---------- */
+function setTool(t) {
+  if (activeText) activeText.commit();
+  S.tool = t;
+  document.querySelectorAll("[data-tool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tool === t)));
+  $("#viewer").className = t === "pan" ? "mode-pan" : t === "text" ? "mode-text" : t === "erase" ? "mode-erase" : "mode-draw";
+  const colors = t === "hl" ? HL_COLORS : INK_COLORS;
+  const cur = t === "hl" ? S.hlColor : S.inkColor;
+  const showStyle = t === "pen" || t === "hl" || t === "text";
+  $("#inkColors").style.display = $("#sizes").style.display = showStyle ? "" : "none";
+  document.querySelectorAll(".style-sep").forEach((x) => (x.style.display = showStyle ? "" : "none"));
+  swatchGroup($("#inkColors"), colors, cur, (c) => { if (S.tool === "hl") S.hlColor = c; else S.inkColor = c; renderSizes(); });
+  renderSizes();
+}
+function renderSizes() {
+  const box = $("#sizes"); box.innerHTML = "";
+  const labels = ["Tipis", "Sedang", "Tebal"];
+  [5, 9, 14].forEach((px, i) => {
+    const b = el("button", { class: "iconbtn", type: "button", role: "radio", "aria-pressed": String(i === S.sizeIdx), "aria-label": labels[i], title: labels[i] });
+    const s = el("span"); s.style.width = s.style.height = (S.tool === "text" ? px + 2 : px) + "px";
+    s.style.color = S.tool === "hl" ? S.hlColor : S.inkColor;
+    if (S.tool === "text") { s.style.background = "none"; s.style.width = "auto"; s.style.height = "auto"; s.style.fontWeight = "700"; s.style.fontSize = (10 + i * 4) + "px"; s.textContent = "A"; }
+    b.appendChild(s);
+    b.onclick = () => { S.sizeIdx = i; renderSizes(); };
+    box.appendChild(b);
+  });
+}
+document.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
+document.addEventListener("keydown", (e) => {
+  if ($("#app").hidden || e.target.matches("input,textarea")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const map = { g: "pan", p: "pen", s: "hl", t: "text", e: "erase" };
+  if (map[e.key.toLowerCase()]) setTool(map[e.key.toLowerCase()]);
+});
+
+/* =========================================================
+   JARINGAN (WebSocket ke Durable Object)
+   ========================================================= */
+function wsUrl() {
+  const base = API_BASE || location.origin;
+  return base.replace(/^http/, "ws") + `/api/rooms/${S.room}/ws`;
+}
+function connect() {
+  if (!S.room || S.offline) return;
+  S.closedByUs = false;
+  const ws = new WebSocket(wsUrl()); S.ws = ws; S.wsReady = false;
+  setConn("wait", "Menghubungkan…");
+  ws.onopen = () => {
+    S.initBuf = [];
+    ws.send(JSON.stringify({ t: "hello", uid: me.uid, name: me.name || "Tamu", color: me.color, hostKey: hostKeys[S.room] || "" }));
+  };
+  ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } handle(m); };
+  ws.onclose = (ev) => {
+    if (S.ws !== ws) return;
+    S.wsReady = false;
+    if (S.closedByUs || S.gone) return;
+    if (ev.code === 4000) return;
+    S.retry = Math.min(S.retry + 1, 6);
+    const wait = Math.min(15000, 600 * 2 ** S.retry);
+    setConn("off", `Terputus — mencoba lagi…`);
+    setTimeout(() => { if (S.ws === ws && !S.closedByUs) connect(); }, wait);
+  };
+}
+// Setiap add/del dicatat sampai server mengonfirmasi (server menyiarkan balik ke pengirim).
+// Bila koneksi putus diam-diam, yang belum terkonfirmasi dikirim ulang saat tersambung lagi.
+function send(m) {
+  if (S.offline) return;
+  if (m.t === "add") S.unacked.set("a:" + m.a.id, m);
+  if (m.t === "del") for (const id of m.ids) { S.unacked.delete("a:" + id); S.unacked.set("d:" + id, { t: "del", ids: [id] }); }
+  if (S.ws && S.wsReady && S.ws.readyState === 1) S.ws.send(JSON.stringify(m));
+  else if (m.t !== "add" && m.t !== "del" && m.t !== "ping") S.outbox.push(m);
+}
+function handle(m) {
+  switch (m.t) {
+    case "init": {
+      if (!S.initBuf) S.initBuf = [];
+      S.initBuf.push(...m.annots);
+      if (m.you) S.isHost = !!m.you.host, ($("#hostItems").hidden = !S.isHost);
+      if (!m.done) return;
+      // gabungkan: data server + coretan lokal yang belum terkonfirmasi
+      const pending = [...S.unacked.values()];
+      const pendingAdds = pending.filter((x) => x.t === "add").map((x) => x.a);
+      const pendingDels = new Set(pending.filter((x) => x.t === "del").flatMap((x) => x.ids));
+      S.annots.clear();
+      for (const a of S.initBuf) if (!pendingDels.has(a.id)) S.annots.set(a.id, a);
+      for (const a of pendingAdds) S.annots.set(a.id, a);
+      S.initBuf = null;
+      redrawAll();
+      S.wsReady = true; S.retry = 0;
+      const out = S.outbox; S.outbox = []; S.unacked.clear();
+      for (const x of [...pending, ...out]) send(x);
+      setConn("on", "Tersambung · tersimpan otomatis");
+      showBanner("");
+      saveLocalSoon();
+      break;
+    }
+    case "pong": S.lastPong = Date.now(); break;
+    case "add": {
+      S.unacked.delete("a:" + m.a.id);
+      if (S.unacked.has("d:" + m.a.id)) break;   // sudah saya hapus, tunggu konfirmasi hapus
+      const prev = S.annots.get(m.a.id);
+      S.annots.set(m.a.id, m.a);
+      if (!prev || prev.ts !== m.a.ts) drawAnnot(m.a);
+      saveLocalSoon();
+      break;
+    }
+    case "del":
+      for (const id of m.ids) { S.unacked.delete("d:" + id); S.annots.delete(id); removeNode(id); }
+      saveLocalSoon(); break;
+    case "clear":
+      S.annots.clear(); redrawAll(); S.myStack = []; saveLocalSoon();
+      toast("Pemilik room menghapus semua anotasi"); break;
+    case "peers": renderPeers(m.peers); break;
+    case "error": toast(m.msg); break;
+    case "gone":
+      S.gone = true; S.offline = true;
+      setConn("off", "Room sudah dihapus");
+      showBanner("Room ini sudah dihapus dari server. Salinan di perangkat ini masih ada — unduh PDF-nya agar tidak hilang.");
+      break;
+  }
+}
+function renderPeers(list) {
+  S.peers = list;
+  const uniq = []; const seen = new Set();
+  for (const p of list) if (!seen.has(p.uid)) { seen.add(p.uid); uniq.push(p); }
+  const box = $("#peers"); box.innerHTML = "";
+  uniq.sort((a, b) => (b.uid === me.uid) - (a.uid === me.uid));
+  for (const p of uniq.slice(0, 5)) {
+    const d = el("div", { class: "peer", title: p.name + (p.uid === me.uid ? " (Anda)" : "") + (p.host ? " · pemilik" : "") });
+    d.style.background = p.color; d.textContent = (p.name || "?").trim().slice(0, 1).toUpperCase();
+    box.appendChild(d);
+  }
+  if (uniq.length > 5) { const d = el("div", { class: "peer more", title: uniq.slice(5).map((p) => p.name).join(", ") }); d.textContent = "+" + (uniq.length - 5); box.appendChild(d); }
+  if (S.wsReady) setConn("on", `${uniq.length} orang di room`);
+}
+// Detak jantung: putus diam-diam (WiFi pindah, HP tidur) dideteksi lalu disambung ulang.
+setInterval(() => {
+  if (!S.ws || !S.wsReady) return;
+  if (S.lastPing && S.lastPong < S.lastPing && Date.now() - S.lastPing > 10000) {
+    S.wsReady = false; setConn("off", "Terputus — mencoba lagi…");
+    try { S.ws.close(); } catch (_) {}
+    return;
+  }
+  S.lastPing = Date.now(); S.ws.send('{"t":"ping"}');
+}, 20000);
+window.addEventListener("online", () => { if (S.room && !S.offline && (!S.ws || S.ws.readyState > 1)) connect(); });
+
+/* ---------- simpan lokal (IndexedDB) ---------- */
+let saveT;
+function saveLocalSoon() {
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    if (!S.room) return;
+    const cur = (await idb.get(S.room)) || { name: S.fileName, pdf: S.pdfBytes && S.pdfBytes.buffer };
+    cur.annots = [...S.annots.values()]; cur.saved = Date.now();
+    if (!cur.pdf && S.pdfBytes) cur.pdf = S.pdfBytes.buffer;
+    await idb.put(S.room, cur);
+  }, 1200);
+}
+
+/* =========================================================
+   BAGIKAN, MENU, EKSPOR
+   ========================================================= */
+function roomLink() { return `${location.origin}${location.pathname}?r=${S.room}`; }
+function openShare() {
+  $("#shareCode").textContent = fmtCode(S.room);
+  $("#shareLink").value = roomLink();
+  $("#nativeShare").hidden = !navigator.share;
+  $("#shareDlg").showModal();
+}
+$("#shareBtn").onclick = openShare;
+$("#closeShare").onclick = () => $("#shareDlg").close();
+$("#copyLink").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#shareLink").value); toast("Tautan disalin"); }
+  catch (_) { $("#shareLink").select(); document.execCommand("copy"); toast("Tautan disalin"); }
+};
+$("#nativeShare").onclick = () => navigator.share({ title: S.fileName, text: `Gabung anotasi "${S.fileName}" — kode ${fmtCode(S.room)}`, url: roomLink() }).catch(() => {});
+
+const menu = $("#menu");
+$("#menuBtn").onclick = (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; $("#menuBtn").setAttribute("aria-expanded", String(!menu.hidden)); if (!menu.hidden) refreshExpiry(); };
+document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) { menu.hidden = true; $("#menuBtn").setAttribute("aria-expanded", "false"); } });
+menu.addEventListener("click", (e) => { if (e.target.closest("button")) menu.hidden = true; });
+
+async function refreshExpiry() {
+  if (!S.room || S.offline) { $("#expiryInfo").textContent = S.gone ? "Room sudah tidak ada di server." : "Mode offline."; return; }
+  try {
+    const r = await fetch(`${API_BASE}/api/rooms/${S.room}/info`); if (!r.ok) return;
+    const j = await r.json();
+    $("#expiryInfo").textContent = j.expires
+      ? "Terhapus otomatis ± " + new Date(j.expires).toLocaleDateString("id-ID", { day: "numeric", month: "long" }) + " bila tidak ada aktivitas."
+      : "";
+  } catch (_) {}
+}
+
+$("#mToggleOthers").onclick = () => {
+  S.hideOthers = !S.hideOthers;
+  $("#toggleOthersLbl").textContent = S.hideOthers ? "Tampilkan coretan orang lain" : "Sembunyikan coretan orang lain";
+  redrawAll();
+};
+
+$("#mExportJson").onclick = () => {
+  const data = { app: "kolabpdf", v: 1, room: S.room, file: S.fileName, exported: new Date().toISOString(), annots: [...S.annots.values()] };
+  download(new Blob([JSON.stringify(data)], { type: "application/json" }), `${baseName(S.fileName)}-anotasi.json`);
+};
+$("#mImportJson").onclick = () => $("#jsonInput").click();
+$("#jsonInput").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.app !== "kolabpdf" || !Array.isArray(j.annots)) throw 0;
+    if (S.gone) return toast("Room sudah tidak ada di server");
+    let n = 0;
+    for (const a of j.annots) {
+      if (!a || typeof a.id !== "string" || S.annots.has(a.id) || !(a.p >= 0 && a.p < S.pages.length)) continue;
+      const copy = { ...a }; delete copy.by; delete copy.ts; commitAdd(copy); n++;
+    }
+    toast(n ? `${n} anotasi dimuat` : "Tidak ada anotasi baru");
+  } catch (_) { toast("Berkas cadangan tidak valid"); }
+};
+
+$("#mClearAll").onclick = async () => {
+  if (!(await confirmBox("Hapus semua anotasi?", "Semua coretan semua peserta di room ini akan hilang. Tindakan ini tidak bisa diurungkan.", "Hapus semua"))) return;
+  send({ t: "clear" });
+};
+$("#mDeleteRoom").onclick = async () => {
+  if (!(await confirmBox("Hapus room dari server?", "PDF dan semua anotasi di server dihapus permanen, peserta lain terputus. Salinan di perangkat Anda tetap ada.", "Hapus room"))) return;
+  try {
+    const r = await fetch(`${API_BASE}/api/rooms/${S.room}`, { method: "DELETE", headers: { "X-Host-Key": hostKeys[S.room] } });
+    if (!r.ok) throw 0;
+    toast("Room dihapus dari server");
+  } catch (_) { toast("Gagal menghapus room"); }
+};
+
+/* ---------- unduh PDF beranotasi (pdf-lib, dimuat saat dibutuhkan) ---------- */
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = el("script", { src }); s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+$("#mDownloadPdf").onclick = async () => {
+  toast("Menyiapkan PDF…", 6000);
+  try {
+    if (!window.PDFLib) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js");
+    const { PDFDocument, rgb, StandardFonts, LineCapStyle } = PDFLib;
+    const doc = await PDFDocument.load(S.pdfBytes.slice(), { ignoreEncryption: true });
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const pages = doc.getPages();
+    const list = [...S.annots.values()].sort((a, b) => (a.k === "hl" ? 0 : 1) - (b.k === "hl" ? 0 : 1) || (a.ts || 0) - (b.ts || 0));
+    for (const a of list) {
+      const pg = pages[a.p]; if (!pg) continue;
+      if (S.hideOthers && a.by && a.by !== me.uid) continue;
+      const box = pg.getCropBox();
+      const k = box.width / VB_W;
+      const color = rgb(...hexRgb(a.c));
+      if (a.k === "text") {
+        const lines = String(a.txt).split("\n");
+        lines.forEach((line, i) => {
+          const safe = [...line].map((ch) => { try { font.encodeText(ch); return ch; } catch (_) { return "?"; } }).join("");
+          pg.drawText(safe, { x: box.x + a.x * k, y: box.y + box.height - (a.y + i * a.s * 1.25) * k, size: a.s * k, font, color });
+        });
+      } else {
+        const d = a.d.map((v) => v * k);
+        pg.drawSvgPath(pathD(d), {
+          x: box.x, y: box.y + box.height,
+          borderColor: color, borderWidth: a.w * k, borderOpacity: a.k === "hl" ? 0.45 : 1,
+          borderLineCap: LineCapStyle.Round,
+        });
+      }
+    }
+    const out = await doc.save();
+    download(new Blob([out], { type: "application/pdf" }), `${baseName(S.fileName)}-anotasi.pdf`);
+    toast("PDF diunduh");
+  } catch (e) { console.error(e); toast("Gagal membuat PDF"); }
+};
+
+/* =========================================================
+   BERANDA: EVENT
+   ========================================================= */
+$("#fileInput").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; createRoom(f); };
+const drop = $("#drop");
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => createRoom(e.dataTransfer.files[0]));
+$("#joinForm").onsubmit = (e) => { e.preventDefault(); joinRoom($("#codeInput").value); };
+$("#backBtn").onclick = () => { if (activeText) activeText.commit(); flushErase(); showHome(); };
+window.addEventListener("beforeunload", () => { clearTimeout(saveT); });
+
+/* ---------- mulai ---------- */
+renderIdentity(); renderRecent();
+const initial = new URLSearchParams(location.search).get("r");
+if (initial) joinRoom(initial);
+</script>
+</body>
+</html>

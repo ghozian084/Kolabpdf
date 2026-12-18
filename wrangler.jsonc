@@ -1,0 +1,16 @@
+{
+  // Nama Worker -> URL default: https://kolabpdf.<subdomain-anda>.workers.dev
+  "name": "kolabpdf",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-01",
+
+  // Frontend (index.html) ikut dilayani Worker ini — satu deploy, tanpa CORS.
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+  },
+
+  // Free plan wajib memakai Durable Object berbasis SQLite.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}
